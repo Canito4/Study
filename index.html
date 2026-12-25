@@ -1,4 +1,5 @@
 <title>Curso de Astronomía</title>
+<meta name="claude:search" content="Plataforma de estudio con cursos de astronomía, meteorología y Azure AZ-104. Cada lección tiene intuición, desarrollo con fórmulas, ejemplos resueltos, ejercicios autocorregidos y prácticas; el curso de meteorología incluye animaciones 3D interactivas de la atmósfera, el viento, los frentes y el caos. Interfaz de curso en línea con mapa lateral y progreso guardado.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap">
 <link rel="stylesheet" href="katex.min.css">
@@ -148,6 +149,7 @@ textarea { font: 1rem/1.5 var(--body); padding: 10px 12px; border: 1px solid var
 .tareas label { display: flex; gap: 10px; padding: 8px 0; cursor: pointer }
 .tareas input { width: 18px; height: 18px; margin-top: 4px; flex: none; accent-color: var(--star) }
 .tareas input:checked + span { color: var(--muted); text-decoration: line-through }
+.fuentes { font-size: .88rem; color: var(--muted); padding-left: 20px } .fuentes li { margin-bottom: 4px }
 .puntos { padding-left: 20px; display: flex; flex-direction: column; gap: 10px }
 
 /* Widgets */
@@ -189,7 +191,7 @@ textarea { font: 1rem/1.5 var(--body); padding: 10px 12px; border: 1px solid var
     <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9.5" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".45"/><ellipse cx="11" cy="11" rx="9.5" ry="3.6" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".45"/><circle cx="15.5" cy="6.5" r="2.2" style="fill:var(--star)"/></svg>
     <span id="brandT">Curso de Astronomía</span>
   </a>
-  <nav class="cursos" id="cursos" aria-label="Cursos"><a href="#inicio" data-c="astro">Astronomía</a><a href="#az-inicio" data-c="az">Azure AZ-104</a></nav>
+  <nav class="cursos" id="cursos" aria-label="Cursos"><a href="#inicio" data-c="astro">Astronomía</a><a href="#met-inicio" data-c="met">Meteorología</a><a href="#az-inicio" data-c="az">Azure AZ-104</a></nav>
   <div class="meter" title="Apartados resueltos sobre el total disponible"><div class="bar"><i id="gbar" style="width:0%"></i></div><span id="gtxt">0 %</span></div>
   <span class="sync" id="sync">Guardado en este navegador</span>
   <button class="map-btn" id="mapBtn" type="button" aria-expanded="false" aria-controls="mapa">Mapa del curso</button>
@@ -205,10 +207,12 @@ textarea { font: 1rem/1.5 var(--body); padding: 10px 12px; border: 1px solid var
 <script src="az104.js"></script>
 <script src="fig-paralaje.js"></script>
 <script src="fig-telescopio.js"></script>
+<script src="meteo.js"></script>
+<script src="fig-meteo3d.js"></script>
 <script>
 (function () {
   "use strict";
-  var COURSES = { astro: window.CURSO, az: window.AZ104 || null }, CK = "astro", C = COURSES.astro, LS = "curso-astro-v1";
+  var COURSES = { astro: window.CURSO, az: window.AZ104 || null, met: window.METEO || null }, CK = "astro", C = COURSES.astro, LS = "curso-astro-v1";
   var STR = {
     es: { fase: "Fase", leccion: "Lección", tiempo: "Tiempo estimado", mapa: "Mapa del curso", continua: "Continúa donde lo dejaste", empieza: "Empieza aquí", continuar: "Continuar", empezar: "Empezar",
       alDia: "Al día", finTodo: "Has terminado las lecciones disponibles", finTodoP: "Pide las siguientes en el chat del proyecto.", lecHechas: "lecciones terminadas", apResueltos: "apartados resueltos", ruta: "La ruta completa",
@@ -238,7 +242,7 @@ textarea { font: 1rem/1.5 var(--body); padding: 10px 12px; border: 1px solid var
   var T = STR.es;
   function faseL(n) { var f = C.fases.find(function (x) { return x.n === n; }); return f && f.etiqueta ? f.etiqueta : T.fase + " " + n; }
   function setCourse() {
-    var k = /^#az-/.test(location.hash) && COURSES.az ? "az" : "astro";
+    var k = /^#az-/.test(location.hash) && COURSES.az ? "az" : /^#met-/.test(location.hash) && COURSES.met ? "met" : "astro";
     var sy = $("#sync"), was = T;
     CK = k; C = COURSES[k]; T = STR[C.lang || "es"];
     ["sLocal", "sGuardando", "sCuenta", "sSolo"].forEach(function (q) { if (sy.textContent === was[q]) sy.textContent = T[q]; });
@@ -247,7 +251,7 @@ textarea { font: 1rem/1.5 var(--body); padding: 10px 12px; border: 1px solid var
     $("#brandT").textContent = C.nombre || "Curso de Astronomía";
     $("#brand").setAttribute("href", "#" + (C.inicio || "inicio"));
     $("#mapBtn").textContent = T.mapa; mapa.setAttribute("aria-label", T.mapa);
-    document.querySelectorAll("#cursos a").forEach(function (a) { a.setAttribute("aria-current", String(a.dataset.c === k)); a.hidden = a.dataset.c === "az" && !COURSES.az; });
+    document.querySelectorAll("#cursos a").forEach(function (a) { a.setAttribute("aria-current", String(a.dataset.c === k)); a.hidden = !COURSES[a.dataset.c]; });
   }
   function anyById(id) { var r = null; Object.keys(COURSES).forEach(function (k) { if (COURSES[k] && !r) r = COURSES[k].lecciones.find(function (l) { return l.id === id; }); }); return r; }
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -386,7 +390,7 @@ textarea { font: 1rem/1.5 var(--body); padding: 10px 12px; border: 1px solid var
       (i < L.secciones.length - 1 ? '<button class="btn" type="button" data-sec="' + (i + 1) + '">' + esc(L.secciones[i + 1].titulo) + " →</button>" : "") + "</div>";
     h += tutorHTML();
     main.innerHTML = h;
-    main.querySelectorAll("[data-widget]").forEach(function (el) { var f = W[el.dataset.widget]; if (f) f(el); });
+    main.querySelectorAll("[data-widget]").forEach(function (el) { var f = W[el.dataset.widget] || (window.FIGS && window.FIGS[el.dataset.widget]); if (f) f(el); });
     if (!keepScroll) window.scrollTo(0, 0);
   }
   function notasHTML(L, ns) {
